@@ -2037,7 +2037,6 @@ button.chip {
 }
 .report-excerpt textarea {
     display: block;
-    border-left: 3px solid var(--tool);
 }
 .report-selection {
     flex-wrap: wrap;
