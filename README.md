@@ -6,7 +6,11 @@ The viewer parses the file in the browser. It sends report fields and selected e
 
 ## Filing an Inbox report
 
-Click **＋ Inbox report** to start a draft. To attach evidence, open a log, highlight text in the conversation and click **Attach**. You can edit or remove each excerpt, or use **Write evidence** for your own observation. Minimize the panel to keep reading. Your draft stays in this tab until you reload or close it.
+Highlight a passage in a session and choose **Attach evidence** from the floating menu, or click **＋ Inbox report** to start a blank draft. For each excerpt, write what happened and why it matters. The Inbox card shows that finding first, followed by the turn, speaker or tool, and a short quote. Expand the source in the draft to edit the excerpt, include a longer quote, or include the user request that opened the turn. You can also use **Write evidence** for a standalone observation. Minimize the panel to keep reading. The draft stays in this tab until you reload or close it.
+
+To set a priority, choose **P0 · Critical** through **P4 · Minimal** and explain the impact. Leave **No priority** selected to file without one.
+
+Under **Tag a small team**, select any PostHog small teams responsible for the finding. Each adds a filterable `team-<slug>` tag. Choose individual members to add as suggested reviewers (up to ten). PostHog routes a GitHub login to the corresponding linked organization account. For a member without a listed login, connect the project and use **Find account** to select their PostHog identity.
 
 Click **Connect to PostHog** and select the destination project in the popup. Local development connects to `http://localhost:8010`. The production site offers US and EU Cloud. Check the project shown in the composer, then click **Create Inbox report**. PostHog requires `inbox:write`, the `inbox-reports-create-mcp` feature flag and organization approval for AI processing. The composer shows whether the report surfaced or was suppressed.
 
@@ -70,5 +74,7 @@ There is no deploy step to run.
 The build includes public OAuth client metadata at `/oauth-client.json` for the production origin. PostHog must be able to fetch that JSON without signing in. If the production site moves, set `HOGLOG_PUBLIC_ORIGIN` to its new HTTPS origin at build time. Hosted branch previews support local drafts. Cloud submission is available on the configured production origin.
 
 Both `pnpm dev` and a loopback `pnpm preview` use the local PostHog stack on port 8010. Clicking **Connect** registers a public client there and caches its public ID. Use a loopback address for the viewer during development.
+
+The picker bundles the public [PostHog small-team directory](https://posthog.com/small-teams) so local reviews work offline. Run `node scripts/refresh-small-teams.mjs` to refresh the snapshot. Account lookups use the connected PostHog instance.
 
 To check a production build locally, run `pnpm build && pnpm preview`.

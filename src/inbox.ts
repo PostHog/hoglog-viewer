@@ -17,11 +17,17 @@ export interface Connection {
     expiresAt: number
 }
 
+export const PRIORITY_LABELS = { P0: 'Critical', P1: 'High', P2: 'Medium', P3: 'Low', P4: 'Minimal' } as const
+
 export interface InboxReport {
     title: string
     summary: string
     actionability: 'immediately_actionable' | 'requires_human_input' | 'not_actionable'
     actionability_explanation: string
+    priority?: keyof typeof PRIORITY_LABELS
+    priority_explanation?: string
+    tags?: string[]
+    suggested_reviewers?: { github_login?: string; user_uuid?: string; reason: string }[]
     evidence: { source_id: string; description: string }[]
     idempotency_key: string
 }
@@ -42,6 +48,25 @@ export async function readResponse(response: Response) {
         throw new PostHogError(typeof reason === 'string' ? reason : `PostHog returned HTTP ${response.status}.`, response.status)
     }
     return body
+}
+
+export async function findReviewerAccounts(connection: Connection, name: string, signal: AbortSignal) {
+    const url = new URL(`/api/projects/${connection.projectId}/signals/reports/available_reviewers/`, connection.destination.origin)
+    url.searchParams.set('query', name)
+    const result = await readResponse(
+        await fetch(url, {
+            headers: { Authorization: `Bearer ${connection.token}` },
+            credentials: 'omit',
+            redirect: 'error',
+            signal,
+        })
+    )
+    if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid reviewer directory response.')
+    return Object.entries(result).flatMap(([uuid, account]) =>
+        account && typeof account === 'object' && 'email' in account && typeof account.email === 'string' && 'name' in account && typeof account.name === 'string'
+            ? [{ uuid, email: account.email, name: account.name }]
+            : []
+    )
 }
 
 export async function fileReport(connection: Connection, report: InboxReport) {

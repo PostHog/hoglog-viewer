@@ -187,6 +187,7 @@ export function App() {
                 />
                 <ReportComposer
                     open={reportOpen}
+                    onOpen={() => setReportOpen(true)}
                     session={loaded?.session}
                     onMinimize={() => {
                         setReportOpen(false)

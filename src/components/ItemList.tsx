@@ -6,6 +6,8 @@ import { ItemView } from './ItemView'
 
 const GAP_MARKER_MS = 20_000
 
+const stepLabels = { user: 'User message', assistant: 'Assistant reply', thinking: 'Agent reasoning', context: 'Session context', event: 'Session event' }
+
 interface Entry {
     item: Item
     /** Reasoning the log only keeps as a signature, shown as time spent before this step. */
@@ -48,6 +50,7 @@ export function ItemList({ items, startedAt, expandTools }: { items: Item[]; sta
         <>
             {entries.map((entry, index) => {
                 const { item } = entry
+                const step = item.kind === 'tool' ? `${item.name} (${item.result ? (item.result.isError ? 'failed' : 'succeeded') : 'no result logged'})` : stepLabels[item.kind]
                 const joinsPrevious = isPlainTool(item) && isPlainTool(entries[index - 1]?.item) && !paused[index]
                 const joinsNext = isPlainTool(item) && isPlainTool(entries[index + 1]?.item) && !paused[index + 1]
                 const sincePrevious = joinsPrevious ? between(entries[index - 1].item.timestamp, item.timestamp) : undefined
@@ -56,7 +59,7 @@ export function ItemList({ items, startedAt, expandTools }: { items: Item[]; sta
                 return (
                     <Fragment key={`${item.id}-${expandTools}`}>
                         {paused[index] && <div className="gap-marker">{formatDuration(gaps[index])} later</div>}
-                        <div id={`item-${item.id}`} className={`item-anchor ${className}`} data-time={Number.isFinite(time) ? time : undefined}>
+                        <div id={`item-${item.id}`} className={`item-anchor ${className}`} data-report-step={step} data-time={Number.isFinite(time) ? time : undefined}>
                             <div className="entry__gutter">
                                 <span className="entry__time">{sincePrevious !== undefined ? `+${formatDuration(sincePrevious) || '0s'}` : formatTime(item.timestamp)}</span>
                                 {entry.thoughtMs && !isPlainTool(item) ? (
@@ -79,7 +82,7 @@ export function ItemList({ items, startedAt, expandTools }: { items: Item[]; sta
 /** The prompt that opens a turn, on the same gutter as the items under it. */
 export function PromptEntry({ timestamp, children }: { timestamp?: string; children: React.ReactNode }) {
     return (
-        <div className="entry entry--prompt">
+        <div className="entry entry--prompt" data-report-step="User prompt">
             <div className="entry__gutter">
                 <span className="entry__time">{formatTime(timestamp)}</span>
             </div>

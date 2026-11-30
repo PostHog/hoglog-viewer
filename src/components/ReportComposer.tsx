@@ -1,35 +1,25 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { fileReport, posthogDestination, PostHogError, type Connection, type InboxReport, type Region } from '../inbox'
+import { fileReport, posthogDestination, PostHogError, PRIORITY_LABELS, type Connection, type InboxReport, type Region } from '../inbox'
 import { connectProject } from '../oauth'
 import type { Session } from '../parse/types'
 
-const MAX_EXCERPT = 4000
+import { MAX_EVIDENCE_LENGTH, briefQuote, evidenceText, type EvidenceDraft, type SessionQuote } from '../reportEvidence'
+import { reportAudience, type Audience } from '../reportTeams'
+import { SelectionActions } from './SelectionActions'
+import { ReportTeams } from './ReportTeams'
+
 const MAX_EVIDENCE = 50
 
-interface Excerpt {
-    label: string
-    text: string
-}
-
-function selectedExcerpt(): Excerpt | undefined {
-    const selection = window.getSelection()
-    if (!selection?.rangeCount || selection.isCollapsed) return
-    const range = selection.getRangeAt(0)
-    const turnOf = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>('.thread [data-report-source]')
-    const start = turnOf(range.startContainer)?.dataset.reportSource
-    const end = turnOf(range.endContainer)?.dataset.reportSource
-    if (!start || !end) return
-    const text = selection.toString()
-    if (text.trim()) return { text, label: start === end ? start : `${start} – ${end}` }
-}
-
-export function ReportComposer({ open, session, onMinimize }: { open: boolean; session?: Session; onMinimize: () => void }) {
+export function ReportComposer({ open, session, onOpen, onMinimize }: { open: boolean; session?: Session; onOpen: () => void; onMinimize: () => void }) {
     const [title, setTitle] = useState('')
     const [summary, setSummary] = useState('')
     const [actionability, setActionability] = useState<InboxReport['actionability']>('immediately_actionable')
     const [explanation, setExplanation] = useState('')
-    const [evidence, setEvidence] = useState<(Excerpt & { id: string })[]>([])
-    const [selection, setSelection] = useState<Excerpt>()
+    const [priority, setPriority] = useState<keyof typeof PRIORITY_LABELS | ''>('')
+    const [priorityReason, setPriorityReason] = useState('')
+    const [evidence, setEvidence] = useState<EvidenceDraft[]>([])
+    const [audience, setAudience] = useState<Audience>({ teams: [], reviewers: [] })
+    const lastProject = useRef<string>(undefined)
     const [region, setRegion] = useState<Region>('US')
     const destination = posthogDestination(region)
     const [connection, setConnection] = useState<Connection>()
@@ -40,20 +30,8 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
     const draftId = useRef<string>(undefined)
     const evidenceNumber = useRef(0)
     const auth = useRef<AbortController>(undefined)
-    const attachButton = useRef<HTMLButtonElement>(null)
     const titleField = useRef<HTMLInputElement>(null)
     const evidenceList = useRef<HTMLDivElement>(null)
-
-    useEffect(() => {
-        setSelection(undefined)
-        if (!open || result) return
-        const update = () => {
-            const excerpt = selectedExcerpt()
-            if (excerpt || document.activeElement !== attachButton.current) setSelection(excerpt)
-        }
-        document.addEventListener('selectionchange', update)
-        return () => document.removeEventListener('selectionchange', update)
-    }, [open, session, result])
 
     useEffect(() => {
         if (open) titleField.current?.focus()
@@ -65,19 +43,27 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
         setSummary('')
         setExplanation('')
         setActionability('immediately_actionable')
+        setPriority('')
+        setPriorityReason('')
         setEvidence([])
+        setAudience({ teams: [], reviewers: [] })
         draftId.current = undefined
         setResult(undefined)
         setError('')
     }
 
-    function addEvidence(excerpt: Excerpt) {
+    function addEvidence(quote?: SessionQuote) {
         const id = String(++evidenceNumber.current)
-        setEvidence((items) => [...items, { ...excerpt, id }])
+        if (result) reset()
+        setEvidence((items) => [...items, { id, finding: '', quote, fullQuote: false }])
         setError('')
-        setSelection(undefined)
         window.getSelection()?.removeAllRanges()
+        onOpen()
         requestAnimationFrame(() => evidenceList.current?.querySelector<HTMLTextAreaElement>(`[id="evidence-${id}"]`)?.focus())
+    }
+
+    function updateEvidence(id: string, change: Partial<EvidenceDraft>) {
+        setEvidence((items) => items.map((item) => (item.id === id ? { ...item, ...change } : item)))
     }
 
     async function connect() {
@@ -87,7 +73,14 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
         setConnecting(true)
         setError('')
         try {
-            setConnection(await connectProject(destination, controller.signal))
+            const connected = await connectProject(destination, controller.signal)
+            const project = connected.destination.origin + '/' + connected.projectId
+            if (lastProject.current && lastProject.current !== project && audience.reviewers.some((person) => person.user_uuid)) {
+                setAudience((current) => ({ ...current, reviewers: current.reviewers.filter((person) => !person.user_uuid) }))
+                setError('Project changed. Choose the PostHog reviewer accounts again for this project.')
+            }
+            lastProject.current = project
+            setConnection(connected)
         } catch (caught) {
             if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : 'Could not connect to PostHog.')
         } finally {
@@ -100,7 +93,9 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
         event.preventDefault()
         if (!connection || sending) return
         if (!title.trim() || !summary.trim() || !explanation.trim()) return setError('Fill in the title, summary, and reason for actionability.')
-        if (!evidence.length || evidence.some((item) => !item.text.trim())) return setError('Add an observation or attach an excerpt for each piece of evidence.')
+        if (priority && !priorityReason.trim()) return setError('Add a reason for the selected priority.')
+        if (!evidence.length || evidence.some((item) => !item.finding.trim())) return setError('Describe what each observation shows and why it matters.')
+        if (evidence.some((item) => evidenceText(item).length > MAX_EVIDENCE_LENGTH)) return setError('Shorten the evidence marked over 4,000 characters.')
         if (Date.now() >= connection.expiresAt) {
             setConnection(undefined)
             return setError('Your connection expired. Reconnect to send this draft.')
@@ -114,7 +109,9 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
                     summary: summary.trim(),
                     actionability,
                     actionability_explanation: explanation.trim(),
-                    evidence: evidence.map(({ id, label, text }) => ({ source_id: `${label}/${id}`, description: text })),
+                    ...(priority && { priority, priority_explanation: priorityReason.trim() }),
+                    ...reportAudience(audience),
+                    evidence: evidence.map((item) => ({ source_id: `${item.quote?.source ?? 'Observation'}/${item.id}`, description: evidenceText(item) })),
                     idempotency_key: (draftId.current ??= crypto.randomUUID()),
                 })
             )
@@ -130,8 +127,9 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
         }
     }
 
-    if (!open) return null
-    return (
+    const widget = session && !sending && (!open || !result) && <SelectionActions session={session} limitReached={!result && evidence.length >= MAX_EVIDENCE} onAttach={addEvidence} />
+    if (!open) return widget
+    const sheet = (
         <aside className="report-sheet" aria-labelledby="report-heading">
             <header className="report-head">
                 <h2 id="report-heading">Inbox report</h2>
@@ -153,26 +151,6 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
                 </div>
             ) : (
                 <>
-                    {selection && (
-                        <div className="report-selection">
-                            <div>
-                                <strong>{selection.label}</strong>
-                                <span>{selection.text}</span>
-                            </div>
-                            <button
-                                type="button"
-                                ref={attachButton}
-                                className="button"
-                                onMouseDown={(event) => event.preventDefault()}
-                                onClick={() => addEvidence(selection)}
-                                disabled={sending || selection.text.length > MAX_EXCERPT || evidence.length >= MAX_EVIDENCE}
-                            >
-                                Attach
-                            </button>
-                            {selection.text.length > MAX_EXCERPT && <small>Select up to 4,000 characters.</small>}
-                            {evidence.length >= MAX_EVIDENCE && <small>Each report can include up to 50 observations.</small>}
-                        </div>
-                    )}
                     <form id="inbox-report" className="report-fields" onSubmit={submit}>
                         <fieldset disabled={sending}>
                             <label>
@@ -186,15 +164,15 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
                             <div className="report-evidence" ref={evidenceList}>
                                 <div className="report-evidence-head">
                                     <strong>Evidence{evidence.length > 0 && ` (${evidence.length})`}</strong>
-                                    <button type="button" className="link-button" disabled={evidence.length >= MAX_EVIDENCE} onClick={() => addEvidence({ label: 'Observation', text: '' })}>
+                                    <button type="button" className="link-button" disabled={evidence.length >= MAX_EVIDENCE} onClick={() => addEvidence()}>
                                         + Write evidence
                                     </button>
                                 </div>
-                                <p className="muted small">{session ? 'Select text in the conversation, then click Attach.' : 'Open a session log to attach an excerpt.'}</p>
+                                <p className="muted small">{session ? 'Highlight a passage and choose Attach evidence.' : 'Open a session log to attach an excerpt.'}</p>
                                 {evidence.map((item, index) => (
                                     <div className="report-excerpt" key={item.id}>
                                         <div>
-                                            <label htmlFor={`evidence-${item.id}`}>{item.label}</label>
+                                            <label htmlFor={`evidence-${item.id}`}>Finding {index + 1}</label>
                                             <button
                                                 type="button"
                                                 className="link-button"
@@ -208,10 +186,40 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
                                             id={`evidence-${item.id}`}
                                             required
                                             rows={2}
-                                            maxLength={MAX_EXCERPT}
-                                            value={item.text}
-                                            onChange={(event) => setEvidence(evidence.map((entry) => (entry.id === item.id ? { ...entry, text: event.target.value } : entry)))}
+                                            maxLength={MAX_EVIDENCE_LENGTH}
+                                            value={item.finding}
+                                            placeholder="What happened, and why does it matter?"
+                                            onChange={(event) => updateEvidence(item.id, { finding: event.target.value })}
                                         />
+                                        {item.quote && (
+                                            <details className="evidence-quote">
+                                                <summary>{item.quote.source}</summary>
+                                                <label>
+                                                    Selected excerpt
+                                                    <textarea
+                                                        rows={3}
+                                                        value={item.quote.text}
+                                                        onChange={(event) => updateEvidence(item.id, { quote: { source: item.quote!.source, text: event.target.value } })}
+                                                    />
+                                                </label>
+                                                {item.quote.text.trim().length > 280 && (
+                                                    <label className="reviewer-choice">
+                                                        <input type="checkbox" checked={item.fullQuote} onChange={(event) => updateEvidence(item.id, { fullQuote: event.target.checked })} />
+                                                        Include full excerpt
+                                                    </label>
+                                                )}
+                                                {item.quote.prompt && (
+                                                    <label className="reviewer-choice">
+                                                        <input type="checkbox" checked={!!item.includePrompt} onChange={(e) => updateEvidence(item.id, { includePrompt: e.target.checked })} />
+                                                        <span>
+                                                            Include user request<small className="prompt-preview">{item.quote.prompt}</small>
+                                                        </span>
+                                                    </label>
+                                                )}
+                                            </details>
+                                        )}
+                                        {item.quote && <blockquote>{item.fullQuote ? item.quote.text : briefQuote(item.quote.text)}</blockquote>}
+                                        {evidenceText(item).length > MAX_EVIDENCE_LENGTH && <small className="text-error">Over 4,000 characters. Shorten the finding or excerpt.</small>}
                                     </div>
                                 ))}
                             </div>
@@ -227,6 +235,30 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
                                 Reason for actionability
                                 <textarea required rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="What can someone do next, or what is blocking them?" />
                             </label>
+                            <ReportTeams audience={audience} onChange={setAudience} connection={connection} />
+                            <label>
+                                Priority
+                                <select value={priority} onChange={(e) => setPriority(e.target.value as typeof priority)}>
+                                    <option value="">No priority</option>
+                                    {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {value} · {label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            {priority && (
+                                <label>
+                                    Reason for priority
+                                    <textarea
+                                        required
+                                        rows={2}
+                                        value={priorityReason}
+                                        onChange={(e) => setPriorityReason(e.target.value)}
+                                        placeholder="Who is affected, and how urgently do they need a fix?"
+                                    />
+                                </label>
+                            )}
                         </fieldset>
                     </form>
                     <footer className="report-footer">
@@ -287,5 +319,11 @@ export function ReportComposer({ open, session, onMinimize }: { open: boolean; s
                 </>
             )}
         </aside>
+    )
+    return (
+        <>
+            {widget}
+            {sheet}
+        </>
     )
 }

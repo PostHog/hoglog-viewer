@@ -1950,7 +1950,6 @@ button.chip {
 }
 
 .report-head,
-.report-selection,
 .report-evidence-head,
 .report-excerpt > div,
 .report-destination,
@@ -1987,7 +1986,8 @@ button.chip {
     min-width: 0;
     border: 0;
 }
-.report-fields fieldset > label {
+.report-fields fieldset > label,
+.report-teams > label {
     display: grid;
     gap: 5px;
     font-size: 13px;
@@ -2031,32 +2031,93 @@ button.chip {
 .report-excerpt {
     margin-top: 10px;
 }
-.report-excerpt label,
-.report-selection strong {
-    font: 600 11px var(--mono);
+.report-excerpt > div label,
+.report-teams > label {
+    font-size: 13px;
+    font-weight: 600;
 }
 .report-excerpt textarea {
     display: block;
 }
-.report-selection {
-    flex-wrap: wrap;
-    padding: 8px 18px;
-    background: var(--accent-soft);
-    border-bottom: 1px solid var(--border);
+.report-excerpt blockquote {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
-.report-selection > div {
-    min-width: 0;
-    flex: 1;
-}
-.report-selection span {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.evidence-quote {
+    margin-top: 6px;
     font-size: 12px;
 }
-.report-selection small {
-    width: 100%;
+.evidence-quote summary {
+    cursor: pointer;
+}
+.evidence-quote[open] > label {
+    margin-top: 6px;
+}
+.selection-actions {
+    position: fixed;
+    z-index: 15;
+    display: flex;
+    align-items: stretch;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--text);
+    color: var(--surface);
+    box-shadow: 0 2px 8px #0003;
+}
+.selection-actions button {
+    flex: auto;
+    padding: 5px;
+    border: 0;
+    border-radius: 4px;
+    color: inherit;
+    background: transparent;
+    font-size: 13px;
+    cursor: pointer;
+}
+.selection-actions button:hover,
+.selection-actions button:focus-visible {
+    background: var(--surface);
+    color: var(--text);
+}
+.selection-actions button:disabled {
+    opacity: 0.65;
+}
+.report-teams,
+.report-team {
+    display: grid;
+    gap: 6px;
+}
+.report-team {
+    padding: 8px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+}
+.reviewer-choice,
+.reviewer-lookup {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+}
+.reviewer-lookup {
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+.report-sheet .reviewer-choice input {
+    width: auto;
+    flex: none;
+}
+.reviewer-choice small,
+.reviewer-lookup small {
+    color: var(--muted);
+}
+.prompt-preview {
+    display: block;
+    overflow-wrap: anywhere;
 }
 .report-footer {
     display: grid;
