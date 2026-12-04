@@ -43,9 +43,11 @@ export interface ViewerProps {
     /** Waiting for PostHog Admin to hand a log over. */
     loading?: boolean
     onOpenFiles: () => void
+    reportOpen: boolean
+    onOpenReport: () => void
 }
 
-export function Viewer({ session: loadedSession, dragging, loading, onOpenFiles }: ViewerProps) {
+export function Viewer({ session: loadedSession, dragging, loading, onOpenFiles, reportOpen, onOpenReport }: ViewerProps) {
     const session = loadedSession ?? EMPTY_SESSION
     const empty = loadedSession === undefined
     const turns = useMemo(() => groupTurns(session.items), [session])
@@ -273,6 +275,11 @@ export function Viewer({ session: loadedSession, dragging, loading, onOpenFiles 
                             </>
                         )}
                     </main>
+                    {!reportOpen && (
+                        <button type="button" className="report-fab" onClick={onOpenReport}>
+                            <span aria-hidden="true">＋</span> Inbox report
+                        </button>
+                    )}
 
                     {filesOpen && (
                         <aside className="drawer" aria-label="Files touched">

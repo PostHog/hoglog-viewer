@@ -22,7 +22,7 @@ export const TurnView = memo(function TurnView({ turn, items, showPrompt, expand
     const duration = between(turn.startedAt, turn.endedAt)
 
     return (
-        <section className="turn" id={`turn-${turn.index}`} data-turn={turn.index}>
+        <section className="turn" id={`turn-${turn.index}`} data-turn={turn.index} data-report-source={turn.prompt ? `Turn ${turn.number}` : 'Session start'}>
             <header className="turn__header">
                 <button type="button" className="turn__toggle" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>
                     {collapsed ? '▸' : '▾'} {turn.prompt ? `Turn ${turn.number}` : 'Session start'}

@@ -1896,3 +1896,301 @@ button.chip {
     cursor: progress;
     border-style: solid;
 }
+
+/* Inbox reports */
+.review-layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.review-layout .workspace {
+    min-width: 0;
+}
+
+.report-fab {
+    grid-area: main;
+    align-self: end;
+    justify-self: end;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 16px 14px;
+    padding: 8px 16px 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--text) 80%, var(--accent));
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--surface);
+    box-shadow: 0 3px 10px #0002;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.report-fab span {
+    font-size: 20px;
+    line-height: 1;
+}
+.workspace:has(.report-fab) .thread {
+    padding-bottom: 64px;
+}
+.report-fab:hover,
+.report-primary:hover {
+    background: color-mix(in srgb, var(--text) 85%, var(--accent));
+}
+
+.report-sheet {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 clamp(330px, 27vw, 430px);
+    min-height: 0;
+    min-width: 0;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.report-head,
+.report-evidence-head,
+.report-excerpt > div,
+.report-destination,
+.report-connect {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.report-head {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+}
+.report-head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+}
+.report-minimize {
+    padding: 0 8px;
+    font-size: 19px;
+}
+.report-fields {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+}
+.report-fields fieldset {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 18px;
+    min-width: 0;
+    border: 0;
+}
+.report-fields fieldset > label,
+.report-teams > label {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.report-sheet :is(input, textarea, select) {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--text);
+    font: 400 13px/1.5 var(--font);
+}
+.report-sheet textarea {
+    resize: vertical;
+}
+.report-sheet :is(input, textarea, select, button, a):focus-visible,
+.report-fab:focus-visible {
+    outline: 2px solid var(--user);
+    outline-offset: 1px;
+}
+.report-sheet button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+.report-evidence {
+    padding: 12px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+}
+.report-evidence-head,
+.report-destination {
+    font-size: 13px;
+}
+.report-evidence p {
+    margin: 2px 0 0;
+}
+.report-excerpt {
+    margin-top: 10px;
+}
+.report-excerpt > div label,
+.report-teams > label {
+    font-size: 13px;
+    font-weight: 600;
+}
+.report-excerpt textarea {
+    display: block;
+}
+.report-excerpt blockquote {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.evidence-quote {
+    margin-top: 6px;
+    font-size: 12px;
+}
+.evidence-quote summary {
+    cursor: pointer;
+}
+.evidence-quote[open] > label {
+    margin-top: 6px;
+}
+.selection-actions {
+    position: fixed;
+    z-index: 15;
+    display: flex;
+    align-items: stretch;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--text);
+    color: var(--surface);
+    box-shadow: 0 2px 8px #0003;
+}
+.selection-actions button {
+    flex: auto;
+    padding: 5px;
+    border: 0;
+    border-radius: 4px;
+    color: inherit;
+    background: transparent;
+    font-size: 13px;
+    cursor: pointer;
+}
+.selection-actions button:hover,
+.selection-actions button:focus-visible {
+    background: var(--surface);
+    color: var(--text);
+}
+.selection-actions button:disabled {
+    opacity: 0.65;
+}
+.report-teams,
+.report-team {
+    display: grid;
+    gap: 6px;
+}
+.report-team {
+    padding: 8px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+}
+.reviewer-choice,
+.reviewer-lookup {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+}
+.reviewer-lookup {
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+.report-sheet .reviewer-choice input {
+    width: auto;
+    flex: none;
+}
+.reviewer-choice small,
+.reviewer-lookup small {
+    color: var(--muted);
+}
+.prompt-preview {
+    display: block;
+    overflow-wrap: anywhere;
+}
+.report-footer {
+    display: grid;
+    flex: none;
+    gap: 6px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+}
+.report-connect select {
+    width: auto;
+}
+.report-connect button {
+    flex: 1;
+}
+.report-primary {
+    background: var(--text);
+    color: var(--surface);
+    font-weight: 600;
+}
+.report-error {
+    margin: 0;
+    max-height: 5em;
+    overflow-y: auto;
+    color: var(--error);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.report-result {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    overflow: auto;
+    padding: 20px 18px;
+    overflow-wrap: anywhere;
+}
+.report-result :is(p, h3) {
+    margin: 0;
+}
+
+@media (min-width: 901px) and (max-width: 1250px) {
+    .is-composing .workspace {
+        --side-w: 0px;
+    }
+    .is-composing .sidebar {
+        display: none;
+    }
+}
+@media (max-width: 740px) {
+    .app {
+        height: 100dvh;
+    }
+    .review-layout.is-composing {
+        flex-direction: column;
+    }
+    .is-composing .workspace {
+        grid-template-rows: minmax(0, 1fr) 0;
+    }
+    .is-composing .dock-area {
+        display: none;
+    }
+    .is-composing .toolbar {
+        position: static;
+    }
+    .report-sheet {
+        flex-basis: 52%;
+        border-left: 0;
+        border-top: 2px solid var(--border);
+    }
+    .report-head,
+    .report-footer {
+        padding: 6px 12px;
+    }
+    .report-fields fieldset {
+        padding: 12px;
+    }
+}

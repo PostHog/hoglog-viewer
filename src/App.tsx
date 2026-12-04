@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Viewer } from './components/Viewer'
+import { ReportComposer } from './components/ReportComposer'
 import { parseLogFiles, type LogFile } from './parse'
 import type { Session } from './parse/types'
 import { HANDOFF_HASH, HANDOFF_VERSION, READY_MESSAGE, readHandoff } from './handoff'
@@ -21,6 +22,7 @@ export function App() {
     const [loaded, setLoaded] = useState<Loaded>()
     const [error, setError] = useState<string>()
     const [dragging, setDragging] = useState(false)
+    const [reportOpen, setReportOpen] = useState(false)
     // Read once, before the effect below clears the hash from the address bar.
     const [handoffRequested] = useState(() => window.location.hash === HANDOFF_HASH)
     const [handoffWaiting, setHandoffWaiting] = useState(handoffRequested)
@@ -161,8 +163,8 @@ export function App() {
                     </div>
                 )}
                 <div className="topbar__actions">
-                    <span className="privacy-note" title="The file is read with the browser's File API and never sent over the network">
-                        Files stay in your browser
+                    <span className="privacy-note" title="Logs are read locally. Only the report fields and evidence you submit are sent to PostHog.">
+                        Read locally
                     </span>
                     <button type="button" className="button" onClick={() => fileInput.current?.click()}>
                         {loaded ? 'Open another log' : 'Open a log'}
@@ -173,13 +175,26 @@ export function App() {
 
             {error && <p className="banner banner--error">{error}</p>}
 
-            <Viewer
-                key={loaded ? loaded.name + loaded.session.items.length : 'empty'}
-                session={loaded?.session}
-                dragging={dragging}
-                loading={handoffWaiting}
-                onOpenFiles={() => fileInput.current?.click()}
-            />
+            <div className={`review-layout${reportOpen ? ' is-composing' : ''}`}>
+                <Viewer
+                    key={loaded ? loaded.name + loaded.session.items.length : 'empty'}
+                    session={loaded?.session}
+                    dragging={dragging}
+                    loading={handoffWaiting}
+                    onOpenFiles={() => fileInput.current?.click()}
+                    reportOpen={reportOpen}
+                    onOpenReport={() => setReportOpen(true)}
+                />
+                <ReportComposer
+                    open={reportOpen}
+                    onOpen={() => setReportOpen(true)}
+                    session={loaded?.session}
+                    onMinimize={() => {
+                        setReportOpen(false)
+                        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.report-fab')?.focus())
+                    }}
+                />
+            </div>
             {dragging && loaded && <div className="drop-overlay">Drop to open this log</div>}
         </div>
     )
