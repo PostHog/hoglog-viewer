@@ -11,6 +11,11 @@ describe('readHandoff', () => {
         expect(readHandoff({ ...valid, origin: 'https://eu.posthog.com' }, opener)).toEqual(files)
     })
 
+    it.each(['us', 'eu'])('accepts files from the %s staff Admin tab', (region) => {
+        const origin = `https://posthog-admin-prod-${region}.hedgehog-kitefin.ts.net`
+        expect(readHandoff({ ...valid, origin }, opener)).toEqual(files)
+    })
+
     it.each([
         ['another origin', { ...valid, origin: 'https://evil.example.com' }, opener],
         ['a lookalike origin', { ...valid, origin: 'https://us.posthog.com.evil.example.com' }, opener],
