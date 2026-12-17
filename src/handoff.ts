@@ -11,7 +11,13 @@ export const HANDOFF_MESSAGE = 'posthog-admin:handoff'
 export const HANDOFF_VERSION = 1
 
 /** Pages allowed to hand a log over. The viewer is public, so anything else is ignored. */
-export const HANDOFF_ORIGINS = new Set(['https://us.posthog.com', 'https://eu.posthog.com', 'http://localhost:8010'])
+export const HANDOFF_ORIGINS = new Set([
+    'https://us.posthog.com',
+    'https://eu.posthog.com',
+    'https://posthog-admin-prod-us.hedgehog-kitefin.ts.net',
+    'https://posthog-admin-prod-eu.hedgehog-kitefin.ts.net',
+    'http://localhost:8010',
+])
 
 /** Any local page in development builds, so the handoff can be tried without the PostHog stack. */
 const DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/

@@ -36,7 +36,7 @@ PostHog Admin hands a transcript to the viewer without a link or a server in bet
 3. PostHog Admin answers with `{ type: "posthog-admin:handoff", version: 1, files: [{ name, text }] }`, sent only to the viewer's origin.
 4. The viewer sets `window.opener = null` as soon as the file arrives, before it renders anything, so nothing in this tab can navigate the PostHog Admin tab.
 
-The viewer accepts that message only from the tab that opened it, and only when that tab is on `us.posthog.com`, `eu.posthog.com` or `localhost:8010` (see `src/handoff.ts`).
+The viewer accepts that message only from the tab that opened it. The [allowed origins](src/handoff.ts) include the US and EU staff Admin hosts, the US and EU PostHog Cloud hosts, and `http://localhost:8010`.
 The opening page must keep its link to the tab it opens, so it sends `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
 
 ## Supported formats
